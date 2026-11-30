@@ -1,4 +1,4 @@
-/* EXIBIÇÃO 3D DAS PEÇAS — Team Lobo Store */
+/* EXIBIÇÃO 3D DAS PEÇAS — Mod Carioca */
 
 function recortaCanvas(cv) {
   var w = cv.width, h = cv.height, ctx = cv.getContext("2d"), im = ctx.getImageData(0, 0, w, h), d = im.data, i, x, y, p;
@@ -59,23 +59,37 @@ function recortaCanvas(cv) {
     document.head.appendChild(s);
   }
 
-  /* ---------- Cores ---------- */
+  /* ---------- Paleta de Cores de Moda Feminina ---------- */
   var HEX = {
-    preta: "#14161a", preto: "#14161a", branca: "#f0f2f5", branco: "#f0f2f5",
+    preta: "#141216", preto: "#141216", branca: "#fff8fb", branco: "#fff8fb",
     cinza: "#8c939e", chumbo: "#363b44", grafite: "#282c33",
-    vermelha: "#b82329", vermelho: "#b82329", azul: "#1d4aa8", marinho: "#14213d",
-    verde: "#1c7245", amarela: "#dfb100", amarelo: "#dfb100", laranja: "#e06d24",
-    rosa: "#df6291", roxa: "#653b96", roxo: "#653b96", bege: "#d4c3a3",
-    marrom: "#63442b", prata: "#c4c9d2", off: "#e8e4da"
+    vermelha: "#c81d25", vermelho: "#c81d25",
+    azul: "#2563eb", bebe: "#93c5fd", marinho: "#14213d",
+    verde: "#16804b", esmeralda: "#108954",
+    amarela: "#f7e078", amarelo: "#f7e078", manteiga: "#f8e389",
+    laranja: "#e06d24", terracota: "#b65239",
+    rosa: "#e6196e", choque: "#e6196e", pink: "#ff1f7a",
+    marsala: "#6e1e2b", vinho: "#6e1e2b",
+    roxa: "#653b96", roxo: "#653b96", lilas: "#c4b5fd",
+    bege: "#dcc8aa", nude: "#e2bfa5",
+    marrom: "#5c3c28", cafe: "#4e3120",
+    jeans: "#5b85b8", claro: "#8ab2de", escuro: "#263f63",
+    prata: "#d4d8e0", dourado: "#ffd166", off: "#f7efe6"
   };
 
   function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
   function hexDe(nome) {
     var n = norm(nome), m = /#([0-9a-f]{6})/.exec(n);
     if (m) return "#" + m[1];
+    if (n.indexOf("rosa choque") >= 0) return "#e6196e";
+    if (n.indexOf("azul bebe") >= 0) return "#93c5fd";
+    if (n.indexOf("amarelo manteiga") >= 0) return "#f8e389";
+    if (n.indexOf("jeans claro") >= 0) return "#8ab2de";
+    if (n.indexOf("jeans escuro") >= 0) return "#263f63";
+    if (n.indexOf("marrom cafe") >= 0) return "#4e3120";
     var w = n.split(/[^a-z]+/).filter(Boolean);
     for (var i = 0; i < w.length; i++) if (HEX[w[i]]) return HEX[w[i]];
-    return "#14161a";
+    return "#e6196e";
   }
   function claro(hex) {
     var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/.exec(hex);
@@ -84,11 +98,11 @@ function recortaCanvas(cv) {
   }
   function tipoDe(p) {
     var s = norm((p.id || "") + " " + (p.nome || "") + " " + (p.categoria || ""));
-    if (/camiseta-lobo|top|cropped|alcinha|blusa/.test(s)) return "top-alcinha";
-    if (/regata|tank/.test(s)) return "regata";
-    if (/short|bermuda/.test(s)) return "shorts";
-    if (/moletom|casaco|jaqueta|hoodie/.test(s)) return "moletom";
-    return "camiseta";
+    if (/vestido/.test(s)) return "vestido";
+    if (/top|cropped|alcinha|blusa|faixa|ombro/.test(s)) return "top-alcinha";
+    if (/short|bermuda|saia/.test(s)) return "shorts";
+    if (/conj/.test(s)) return "conjunto";
+    return "top-alcinha";
   }
 
   /* ---------- Imagens Frente e Costas ---------- */
@@ -156,21 +170,21 @@ function recortaCanvas(cv) {
     });
   }
 
-  /* ---------- Cabide Metálico 3D ---------- */
+  /* ---------- Cabide Dourado Champagne 3D ---------- */
   function buildHanger3D(halfSpan, yNeck, isBottomClip) {
     var hanger = new THREE.Group();
-    var chromeMat = new THREE.MeshStandardMaterial({
-      color: 0xeef3fa,
-      metalness: 0.92,
-      roughness: 0.16
-    });
-    var darkChromeMat = new THREE.MeshStandardMaterial({
-      color: 0x8f99a8,
+    var goldMat = new THREE.MeshStandardMaterial({
+      color: 0xffe094,
       metalness: 0.88,
-      roughness: 0.24
+      roughness: 0.18
+    });
+    var darkGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xc99a3e,
+      metalness: 0.85,
+      roughness: 0.25
     });
 
-    var w = Math.max(0.46, Math.min(0.76, halfSpan || 0.60));
+    var w = Math.max(0.46, Math.min(0.74, halfSpan || 0.58));
     var neckY = yNeck;
 
     var hookCurve = new THREE.CatmullRomCurve3([
@@ -182,9 +196,9 @@ function recortaCanvas(cv) {
       new THREE.Vector3(0.105, neckY + 0.29, 0),
       new THREE.Vector3(0.065, neckY + 0.22, 0)
     ]);
-    hanger.add(new THREE.Mesh(new THREE.TubeGeometry(hookCurve, 36, 0.015, 10, false), chromeMat));
+    hanger.add(new THREE.Mesh(new THREE.TubeGeometry(hookCurve, 36, 0.015, 10, false), goldMat));
 
-    var collar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.029, 0.05, 16), darkChromeMat);
+    var collar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.029, 0.05, 16), darkGoldMat);
     collar.position.set(0, neckY, 0);
     hanger.add(collar);
 
@@ -201,11 +215,11 @@ function recortaCanvas(cv) {
       new THREE.Vector3(w * 0.48, neckY - 0.11, 0),
       new THREE.Vector3(0, neckY - 0.02, 0)
     ], true);
-    hanger.add(new THREE.Mesh(new THREE.TubeGeometry(bodyCurve, 64, 0.016, 10, true), chromeMat));
+    hanger.add(new THREE.Mesh(new THREE.TubeGeometry(bodyCurve, 64, 0.016, 10, true), goldMat));
 
     if (isBottomClip) {
       [-w * 0.75, w * 0.75].forEach(function (cx) {
-        var clip = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.11, 0.055), darkChromeMat);
+        var clip = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.11, 0.055), darkGoldMat);
         clip.position.set(cx, neckY - 0.35, 0);
         hanger.add(clip);
       });
@@ -214,7 +228,7 @@ function recortaCanvas(cv) {
     return hanger;
   }
 
-  /* ---------- Conversor Imagem -> Peça 3D ---------- */
+  /* ---------- Conversor Foto -> Peça 3D ---------- */
   function createAutoBackTexture(rgb, alphaCanvas) {
     var w = alphaCanvas.width, h = alphaCanvas.height;
     var cv = document.createElement("canvas");
@@ -225,11 +239,11 @@ function recortaCanvas(cv) {
     ctx.fillRect(0, 0, w, h);
 
     var grad = ctx.createLinearGradient(0, 0, w, 0);
-    grad.addColorStop(0, "rgba(0,0,0,0.24)");
-    grad.addColorStop(0.25, "rgba(255,255,255,0.05)");
-    grad.addColorStop(0.5, "rgba(255,255,255,0.10)");
-    grad.addColorStop(0.75, "rgba(255,255,255,0.05)");
-    grad.addColorStop(1, "rgba(0,0,0,0.24)");
+    grad.addColorStop(0, "rgba(0,0,0,0.20)");
+    grad.addColorStop(0.25, "rgba(255,255,255,0.06)");
+    grad.addColorStop(0.5, "rgba(255,255,255,0.12)");
+    grad.addColorStop(0.75, "rgba(255,255,255,0.06)");
+    grad.addColorStop(1, "rgba(0,0,0,0.20)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
@@ -270,7 +284,7 @@ function recortaCanvas(cv) {
             if (y < minY) minY = y;
             if (y > maxY) maxY = y;
             var r = imgData[idx], g = imgData[idx + 1], b = imgData[idx + 2];
-            if (r + g + b < 580) { rSum += r; gSum += g; bSum += b; count++; }
+            if (r + g + b < 680) { rSum += r; gSum += g; bSum += b; count++; }
           }
         }
       }
@@ -280,7 +294,7 @@ function recortaCanvas(cv) {
 
     var fabricRgb = count > 20
       ? [Math.round(rSum / count), Math.round(gSum / count), Math.round(bSum / count)]
-      : [20, 22, 27];
+      : [230, 25, 110];
 
     if (!canRead || maxX <= minX || maxY <= minY) {
       minX = 12; maxX = S - 12; minY = 12; maxY = S - 12;
@@ -408,8 +422,8 @@ function recortaCanvas(cv) {
       color: materialColor,
       transparent: true,
       alphaTest: 0.16,
-      roughness: 0.56,
-      metalness: 0.08
+      roughness: 0.52,
+      metalness: 0.06
     });
 
     var backMat = new THREE.MeshStandardMaterial({
@@ -417,8 +431,8 @@ function recortaCanvas(cv) {
       color: materialColor,
       transparent: true,
       alphaTest: 0.16,
-      roughness: 0.64,
-      metalness: 0.06
+      roughness: 0.60,
+      metalness: 0.05
     });
 
     var frontMesh = new THREE.Mesh(frontGeo, frontMat);
@@ -433,8 +447,8 @@ function recortaCanvas(cv) {
       color: isOriginalColor
         ? new THREE.Color("rgb(" + fabricRgb[0] + "," + fabricRgb[1] + "," + fabricRgb[2] + ")")
         : new THREE.Color(tintHex),
-      roughness: 0.7,
-      metalness: 0.05,
+      roughness: 0.68,
+      metalness: 0.04,
       side: THREE.DoubleSide
     });
     var rimPositions = [];
@@ -471,19 +485,19 @@ function recortaCanvas(cv) {
     return rootGroup;
   }
 
-  /* ---------- Fallback 3D ---------- */
+  /* ---------- Manequim/Silhueta 3D de Exibição (enquanto a foto não é inserida) ---------- */
   function buildFallbackGarment3D(tipo, hexColor) {
     var rootGroup = new THREE.Group();
     var isLight = claro(hexColor);
     var fabricMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(hexColor),
-      roughness: 0.62,
-      metalness: 0.08,
+      roughness: 0.54,
+      metalness: 0.06,
       side: THREE.DoubleSide
     });
     var trimMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(hexColor).multiplyScalar(isLight ? 0.90 : 1.22),
-      roughness: 0.55
+      color: new THREE.Color(hexColor).multiplyScalar(isLight ? 0.90 : 1.24),
+      roughness: 0.48
     });
 
     if (tipo === "shorts") {
@@ -499,26 +513,38 @@ function recortaCanvas(cv) {
         sLeg.rotation.z = idx === 0 ? -0.05 : 0.05;
         rootGroup.add(sLeg);
       });
+    } else if (tipo === "vestido") {
+      rootGroup.add(buildHanger3D(0.54, 1.26, false));
+      var dressGeo = new THREE.CylinderGeometry(0.46, 0.56, 1.62, 44, 16, true);
+      dressGeo.scale(1, 1, 0.52);
+      var dressMesh = new THREE.Mesh(dressGeo, fabricMat);
+      dressMesh.position.y = 0.14;
+      rootGroup.add(dressMesh);
+      [-0.26, 0.26].forEach(function (sx) {
+        var strap = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.30, 12), trimMat);
+        strap.position.set(sx, 1.04, 0);
+        rootGroup.add(strap);
+      });
     } else {
-      rootGroup.add(buildHanger3D(0.64, 1.22, false));
-      var bodyGeo = new THREE.CylinderGeometry(0.60, 0.55, 1.38, 44, 14, true);
-      bodyGeo.scale(1, 1, 0.52);
-      var bodyMesh = new THREE.Mesh(bodyGeo, fabricMat);
-      bodyMesh.position.y = 0.24;
-      rootGroup.add(bodyMesh);
+      rootGroup.add(buildHanger3D(0.56, 1.15, false));
+      var cropGeo = new THREE.CylinderGeometry(0.50, 0.44, 0.92, 44, 14, true);
+      cropGeo.scale(1, 1, 0.52);
+      var cropMesh = new THREE.Mesh(cropGeo, fabricMat);
+      cropMesh.position.y = 0.36;
+      rootGroup.add(cropMesh);
 
-      var collar = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.025, 10, 32), trimMat);
-      collar.rotation.x = Math.PI / 2.15;
-      collar.position.set(0, 0.92, 0.03);
-      rootGroup.add(collar);
+      [-0.28, 0.28].forEach(function (sx) {
+        var strap2 = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.28, 12), trimMat);
+        strap2.position.set(sx, 0.92, 0);
+        rootGroup.add(strap2);
+      });
 
-      if (tipo === "camiseta") {
-        [-0.71, 0.71].forEach(function (sx, idx) {
-          var slv = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.19, 0.52, 24, 1, true), fabricMat);
-          slv.position.set(sx, 0.70, 0);
-          slv.rotation.z = idx === 0 ? 0.52 : -0.52;
-          rootGroup.add(slv);
-        });
+      if (tipo === "conjunto") {
+        var skirtGeo = new THREE.CylinderGeometry(0.45, 0.52, 0.76, 40, 12, true);
+        skirtGeo.scale(1, 1, 0.52);
+        var skirtMesh = new THREE.Mesh(skirtGeo, trimMat);
+        skirtMesh.position.y = -0.56;
+        rootGroup.add(skirtMesh);
       }
     }
     return rootGroup;
@@ -542,18 +568,18 @@ function recortaCanvas(cv) {
 
     var scene = new THREE.Scene();
     var camera = new THREE.PerspectiveCamera(32, w / h, 0.1, 20);
-    camera.position.set(0, 0.48, 4.35);
+    camera.position.set(0, 0.45, 4.35);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 1.02));
-    var key = new THREE.DirectionalLight(0xf8fafc, 1.4);
+    scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+    var key = new THREE.DirectionalLight(0xfff7fa, 1.45);
     key.position.set(2.2, 3.4, 3.6);
     scene.add(key);
 
-    var accentRim = new THREE.DirectionalLight(0x38bdf8, 1.15);
+    var accentRim = new THREE.DirectionalLight(0xffd166, 1.15);
     accentRim.position.set(-2.6, 2.2, -3.0);
     scene.add(accentRim);
 
-    var fill = new THREE.DirectionalLight(0xffffff, 0.52);
+    var fill = new THREE.DirectionalLight(0xffffff, 0.58);
     fill.position.set(0, -2.0, 2.4);
     scene.add(fill);
 
@@ -570,7 +596,7 @@ function recortaCanvas(cv) {
       currentRotY: 0,
       currentCamZ: 4.35,
       loadVariant: function (corIdx) {
-        var corNome = (p.cores && p.cores[corIdx]) || "Preta";
+        var corNome = (p.cores && p.cores[corIdx]) || "Rosa Choque";
         var hex = hexDe(corNome);
         var pair = getImagePair(p, corIdx);
         var isOrig = corIdx === 0;
@@ -642,7 +668,7 @@ function recortaCanvas(cv) {
     dragShift = 0;
 
     if (!lista.length) {
-      host.innerHTML = '<p class="vazio">Nenhuma peça encontrada.</p>';
+      host.innerHTML = '<p class="vazio">Nenhuma peça encontrada com esse filtro.</p>';
       return;
     }
 
@@ -651,25 +677,26 @@ function recortaCanvas(cv) {
         '<div class="look-stage" id="lookStage">' +
           '<div class="stage-pedestal" aria-hidden="true"></div>' +
           '<div class="stage-top">' +
+            '<span class="stage-hint">Arraste para girar a peça</span>' +
             '<div class="stage-controls">' +
               '<button type="button" class="side-pill" id="btnFlipSide" aria-label="Alternar frente e costas"><span class="side-dot"></span><span id="sideLabel">Frente</span></button>' +
               '<button type="button" class="side-pill" id="btnZoom3D" aria-pressed="false" aria-label="Aproximar detalhes">Zoom</button>' +
             '</div>' +
           '</div>' +
-          '<div class="look-track" id="lookTrack" role="region" aria-label="Peças da coleção"></div>' +
+          '<div class="look-track" id="lookTrack" role="region" aria-label="Modelos exclusivos Mod Carioca"></div>' +
           '<div class="stage-foot">' +
-            '<button type="button" class="nav-arrow" id="prevLook" aria-label="Peça anterior">‹</button>' +
+            '<button type="button" class="nav-arrow" id="prevLook" aria-label="Modelo anterior">‹</button>' +
             '<div class="dots" id="lookDots"></div>' +
-            '<button type="button" class="nav-arrow" id="nextLook" aria-label="Próxima peça">›</button>' +
+            '<button type="button" class="nav-arrow" id="nextLook" aria-label="Próximo modelo">›</button>' +
           '</div>' +
         '</div>' +
-        '<aside class="look-panel" id="lookPanel" data-tilt data-tilt-max="4" aria-label="Detalhes do produto"></aside>' +
+        '<aside class="look-panel" id="lookPanel" data-tilt data-tilt-max="3" aria-label="Detalhes do modelo"></aside>' +
       '</div>';
 
     var track = $("#lookTrack", host);
     track.innerHTML = lista.map(function (p, i) {
       return '<div class="look-card" role="button" tabindex="0" data-look="' + i + '" aria-label="' + esc(p.nome) + '">' +
-        (p.novo ? '<span class="look-badge">Novo</span>' : "") +
+        (p.novo ? '<span class="look-badge">Exclusivo</span>' : "") +
         '<div class="model-box" id="mbox-' + i + '"></div>' +
       '</div>';
     }).join("");
@@ -756,9 +783,10 @@ function recortaCanvas(cv) {
       '<div>' +
         '<div class="panel-head">' +
           '<div>' +
-            '<span class="panel-kicker">' + esc(p.categoria || "Team Lobo") + '</span>' +
+            '<span class="panel-kicker">' + esc(p.categoria || "Mod Carioca") + '</span>' +
             '<h2 class="panel-title">' + esc(p.nome) + '</h2>' +
             '<p class="panel-sub">' + esc(p.descricao || "") + '</p>' +
+            '<span class="panel-factory-tag">Produção Própria · Preço de Fábrica</span>' +
           '</div>' +
           '<span class="panel-total">' + C().money(p.preco) + '</span>' +
         '</div>' +
@@ -767,7 +795,7 @@ function recortaCanvas(cv) {
       '<div class="panel-foot">' +
         '<p class="panel-msg" id="panelMsg" role="status"></p>' +
         '<div class="panel-actions">' +
-          '<button type="button" class="btn btn-accent" id="addLookBtn">Adicionar ao carrinho</button>' +
+          '<button type="button" class="btn btn-accent" id="addLookBtn">Adicionar à sacola</button>' +
           '<button type="button" class="btn ghost" id="buyLookBtn">Comprar agora</button>' +
         '</div>' +
       '</div>';
@@ -883,7 +911,7 @@ function recortaCanvas(cv) {
           C().abrirCheckout();
         } else {
           var msg = $("#panelMsg", host);
-          if (msg) { msg.className = "panel-msg ok"; msg.textContent = "Adicionado ao carrinho ✓"; }
+          if (msg) { msg.className = "panel-msg ok"; msg.textContent = "Peça adicionada à sacola ✓"; }
         }
       }
     });
