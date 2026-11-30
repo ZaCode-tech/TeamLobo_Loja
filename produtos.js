@@ -1,61 +1,113 @@
-/* PRODUTOS DE RESERVA — usados enquanto a planilha não responde.
-   Cada produto usa 2 imagens em assets/produtos/: [frente, costas].
-   preco em CENTAVOS: 7990 = R$ 79,90. */
+/* CATÁLOGO DE PEÇAS EXCLUSIVAS — MOD CARIOCA */
 window.PRODUTOS = [
   {
-    id: "camiseta-lobo",
-    nome: "Top Cropped Alcinha Team Lobo",
-    categoria: "Tops",
-    preco: 7990,
-    tamanhos: ["P", "M", "G", "GG"],
-    cores: ["Preta", "Branca", "Chumbo", "Vermelha"],
-    fotos: [
-      "assets/produtos/camiseta-lobo.png",
-      "assets/produtos/camiseta-lobo-costas.png"
-    ],
+    id: "conj-coqueiros",
+    nome: "Conjunto Coqueiros Carioca",
+    categoria: "Conjuntos",
+    preco: 89.90,
     novo: true,
-    descricao: "Top cropped esportivo de alcinha com acabamento reforçado, toque macio e estampa frontal Team Lobo."
+    descricao: "Cropped frente única com amarração no pescoço e saia midi ajustada com estampa exclusiva de coqueiros. Confeccionado na nossa fábrica.",
+    cores: ["Azul Bebê", "Branco", "Rosa Choque"],
+    tamanhos: ["P", "M", "G"],
+    fotos: ["assets/produtos/conj-coqueiros.png"]
   },
   {
-    id: "camiseta-treino",
-    nome: "Camiseta Dry-Fit Team Lobo",
-    categoria: "Camisetas",
-    preco: 8990,
-    tamanhos: ["P", "M", "G", "GG"],
-    cores: ["Preta", "Branca", "Chumbo"],
-    fotos: [
-      "assets/produtos/camiseta-treino.png",
-      "assets/produtos/camiseta-treino-costas.png"
-    ],
+    id: "conj-manga-longa",
+    nome: "Conjunto Noturno Amarração",
+    categoria: "Conjuntos",
+    preco: 94.90,
     novo: true,
-    descricao: "Camiseta esportiva leve e respirável de secagem rápida para treinos intensos."
+    descricao: "Cropped manga longa com recorte frontal e amarração ajustável combinado com peça inferior de cintura alta.",
+    cores: ["Preto", "Rosa Choque", "Marsala"],
+    tamanhos: ["P", "M", "G"],
+    fotos: ["assets/produtos/conj-manga-longa.png"]
   },
   {
-    id: "regata-lobo",
-    nome: "Regata Treino Team Lobo",
-    categoria: "Regatas",
-    preco: 7490,
+    id: "top-frente-unica",
+    nome: "Top Frente Única Decote V",
+    categoria: "Tops & Croppeds",
+    preco: 44.90,
+    novo: true,
+    descricao: "Modelagem frente única com decote V profundo e caimento leve que valoriza o colo. Direto da nossa linha de costura.",
+    cores: ["Rosa Choque", "Marrom Café", "Verde Esmeralda", "Vermelho"],
     tamanhos: ["P", "M", "G", "GG"],
-    cores: ["Preta", "Branca", "Grafite"],
-    fotos: [
-      "assets/produtos/regata-lobo.png",
-      "assets/produtos/regata-lobo-costas.png"
-    ],
-    novo: false,
-    descricao: "Regata cavada de alta liberdade de movimento para musculação e corrida."
+    fotos: ["assets/produtos/top-frente-unica.png"]
   },
   {
-    id: "shorts-lobo",
-    nome: "Shorts de Treino Team Lobo",
-    categoria: "Shorts",
-    preco: 9990,
-    tamanhos: ["P", "M", "G", "GG"],
-    cores: ["Preto", "Grafite", "Azul"],
-    fotos: [
-      "assets/produtos/shorts-lobo.png",
-      "assets/produtos/shorts-lobo-costas.png"
-    ],
+    id: "blusa-quadrada",
+    nome: "Blusa Alça Larga Decote Quadrado",
+    categoria: "Tops & Croppeds",
+    preco: 42.90,
     novo: false,
-    descricao: "Shorts esportivo com cós anatômico e brasão Team Lobo na perna."
+    descricao: "Blusa estruturada com alças largas e decote quadrado moderno. Tecido encorpado com zero transparência.",
+    cores: ["Azul Bebê", "Rosa Choque", "Branco", "Preto"],
+    tamanhos: ["P", "M", "G", "GG"],
+    fotos: ["assets/produtos/blusa-quadrada.png"]
+  },
+  {
+    id: "top-um-ombro",
+    nome: "Top Um Ombro Só com Argola",
+    categoria: "Tops & Croppeds",
+    preco: 49.90,
+    novo: true,
+    descricao: "Design assimétrico de um ombro só com franzido lateral e detalhe de argola. Exclusividade Mod Carioca.",
+    cores: ["Amarelo Manteiga", "Rosa Choque", "Preto", "Branco"],
+    tamanhos: ["P", "M", "G"],
+    fotos: ["assets/produtos/top-um-ombro.png"]
+  },
+  {
+    id: "cropped-franzido",
+    nome: "Cropped Alcinha Franzido Laço",
+    categoria: "Tops & Croppeds",
+    preco: 39.90,
+    novo: false,
+    descricao: "Cropped de alcinha regulável com busto franzido e pontas para amarração frontal.",
+    cores: ["Preto", "Marsala", "Marrom Café", "Rosa Choque"],
+    tamanhos: ["P", "M", "G"],
+    fotos: ["assets/produtos/cropped-franzido.png"]
+  },
+  {
+    id: "cropped-torcido",
+    nome: "Cropped Torcido Ateliê",
+    categoria: "Tops & Croppeds",
+    preco: 45.90,
+    novo: false,
+    descricao: "Modelo com detalhe torcido no busto e alças confortáveis. Acabamento reforçado direto da fábrica.",
+    cores: ["Marsala", "Terracota", "Preto", "Branco"],
+    tamanhos: ["P", "M", "G"],
+    fotos: ["assets/produtos/cropped-torcido.png"]
+  },
+  {
+    id: "top-faixa-laco",
+    nome: "Top Faixa Tomara-que-Caia Laço",
+    categoria: "Tops & Croppeds",
+    preco: 38.90,
+    novo: false,
+    descricao: "Top faixa sem alças com faixa longa para laço lateral ou frontal. Versátil para combinar com jeans ou alfaiataria.",
+    cores: ["Preto", "Rosa Choque", "Branco"],
+    tamanhos: ["P", "M", "G"],
+    fotos: ["assets/produtos/top-faixa-laco.png"]
+  },
+  {
+    id: "vestido-fenda-argola",
+    nome: "Vestido Midi Fenda & Argola",
+    categoria: "Vestidos",
+    preco: 79.90,
+    novo: true,
+    descricao: "Vestido midi de alcinha com fenda frontal elegante e detalhe de argola dourada na cintura.",
+    cores: ["Marsala", "Preto", "Rosa Choque"],
+    tamanhos: ["P", "M", "G", "GG"],
+    fotos: ["assets/produtos/vestido-fenda-argola.png"]
+  },
+  {
+    id: "short-jeans",
+    nome: "Short Jeans Cintura Alta",
+    categoria: "Jeans",
+    preco: 69.90,
+    novo: false,
+    descricao: "Short jeans feminino cintura alta com modelagem anatômica, disponível na versão barra desfiada ou barra clássica.",
+    cores: ["Jeans Claro", "Jeans Escuro"],
+    tamanhos: ["36", "38", "40", "42", "44"],
+    fotos: ["assets/produtos/short-jeans.png"]
   }
 ];
