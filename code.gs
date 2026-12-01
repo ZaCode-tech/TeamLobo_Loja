@@ -1,79 +1,55 @@
 function doPost(e) {
   try {
-    var body = JSON.parse(e.postData.contents);
-    var pedido = body.pedido || {};
-    var htmlDanfe = body.htmlDanfe || "";
-
-    // 1. Grava o pedido na aba "Pedidos"
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = ss.getSheetByName("Pedidos") || ss.insertSheet("Pedidos");
-    if (sheet.getLastRow() === 0) {
-      sheet.appendRow([
-        "Pedido ID", "Data", "Cliente", "CPF", "E-mail", "Telefone",
-        "Endereço", "Itens", "Pagamento", "Total", "Chave DANFE"
-      ]);
+    var data = JSON.parse(e.postData.contents);
+    if (data.acao !== "ENVIAR_DANFE") {
+      return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
     }
 
-    var resumoItens = (pedido.itens || [])
-      .map(function (i) { return i.qtd + "x " + i.nome + " (" + i.cor + "/" + i.tamanho + ")"; })
-      .join(" | ");
+    var pedido = data.pedido;
+    var cliente = pedido.cliente;
+    var assunto = "Mood Carioca · Sua DANFE e Comprovante do Pedido #" + pedido.numeroNF;
 
-    var enderecoCompleto =
-      pedido.rua + ", " + pedido.numero + " - " + pedido.bairro +
-      " - " + pedido.cidade + "/" + pedido.uf + " (CEP: " + pedido.cep + ")";
+    var htmlCompletoPdf =
+      "<!DOCTYPE html><html><head><meta charset='UTF-8'><style>" +
+      "body{font-family:Arial,sans-serif;color:#140910;padding:24px;}" +
+      ".danfe-wrap{border:2px solid #140910;border-radius:10px;padding:18px;background:#fff7fa;}" +
+      ".danfe-header{border-bottom:2px solid #140910;padding-bottom:12px;margin-bottom:12px;}" +
+      ".danfe-table{width:100%;border-collapse:collapse;margin:12px 0;}" +
+      ".danfe-table th{background:#140910;color:#ffd166;padding:8px;text-align:left;}" +
+      ".danfe-table td{padding:8px;border-bottom:1px solid #ddd;}" +
+      "</style></head><body>" +
+      data.danfeHtml +
+      "</body></html>";
 
-    sheet.appendRow([
-      pedido.id,
-      pedido.data,
-      pedido.nome,
-      pedido.cpf,
-      pedido.email,
-      pedido.telefone,
-      enderecoCompleto,
-      resumoItens,
-      pedido.pagamento,
-      pedido.total,
-      pedido.chaveAcesso
-    ]);
-
-    // 2. Converte o HTML do DANFE personalizado da Mood Carioca em PDF real
-    var pdfBlob = Utilities.newBlob(htmlDanfe, "text/html", "DANFE-Mood-Carioca-" + pedido.id + ".html")
+    var pdfBlob = Utilities.newBlob(htmlCompletoPdf, "text/html", "DANFE-MoodCarioca-" + pedido.numeroNF + ".html")
       .getAs("application/pdf")
-      .setName("DANFE-Mood-Carioca-" + pedido.id + ".pdf");
+      .setName("DANFE-MoodCarioca-" + pedido.numeroNF + ".pdf");
 
-    // 3. Envia e-mail para o cliente com o DANFE em PDF anexo + Pix Copia e Cola
-    var assunto = "Mood Carioca — Comprovante & DANFE do Pedido #" + pedido.id;
-    var corpoHtml =
-      "<div style='font-family:Arial,sans-serif;max-width:600px;margin:auto;background:#faf6ef;border:1px solid #dfd5c5;padding:24px;color:#1b1815'>" +
-        "<h2 style='margin:0 0 8px;letter-spacing:.05em'>MOOD <span style='color:#c88a4b'>CARIOCA</span></h2>" +
-        "<p>Olá, <strong>" + pedido.nome + "</strong>! Recebemos o seu pedido <strong>#" + pedido.id + "</strong>.</p>" +
-        "<p>Segue em anexo o seu <strong>DANFE Simplificado personalizado (PDF)</strong> com todos os detalhes das suas peças e dados de entrega.</p>" +
-        (pedido.pagamento === "pix"
-          ? "<div style='background:#fff;border:1px solid #d8cfc2;padding:14px;border-radius:8px;margin:16px 0'>" +
-              "<strong>Pix Copia e Cola:</strong><br>" +
-              "<code style='display:block;word-break:break-all;font-size:11px;margin-top:6px;background:#f4efe6;padding:8px'>" +
-                pedido.payloadPix +
-              "</code>" +
-            "</div>"
-          : "") +
-        "<p style='font-size:13px;color:#6b5e50'>Qualquer dúvida, basta responder este e-mail ou chamar a equipe Mood Carioca no WhatsApp.</p>" +
+    var corpoEmailHtml =
+      "<div style='font-family:Arial,sans-serif;max-width:600px;margin:auto;border:2px solid #e6196e;border-radius:14px;overflow:hidden'>" +
+        "<div style='background:#e6196e;color:#fff7fa;padding:22px;text-align:center'>" +
+          "<h1 style='margin:0;font-size:24px'>MOOD CARIOCA</h1>" +
+          "<p style='margin:6px 0 0;color:#ffd166;font-weight:bold'>Ateliê &amp; Confecção Própria · Rio de Janeiro</p>" +
+        "</div>" +
+        "<div style='padding:22px;background:#fff7fa;color:#140910'>" +
+          "<p>Olá, <strong>" + cliente.nome + "</strong>!</p>" +
+          "<p>Recebemos o seu pedido <strong>#" + pedido.numeroNF + "</strong>. Em anexo está a sua <strong>DANFE personalizada em PDF</strong>.</p>" +
+          "<p><strong>Chave de Acesso:</strong><br><code style='background:#fff;padding:6px;border-radius:6px;display:inline-block'>" + pedido.chaveAcesso + "</code></p>" +
+          "<p><strong>Total:</strong> R$ " + Number(pedido.total).toFixed(2).replace(".", ",") + " (" + pedido.pagamento.toUpperCase() + ")</p>" +
+          "<p style='margin-top:18px;font-size:13px;color:#5c2840'>Qualquer dúvida, fale direto com a nossa fábrica no WhatsApp: <strong>(21) 98281-4880</strong>.</p>" +
+        "</div>" +
       "</div>";
 
     MailApp.sendEmail({
-      to: pedido.email,
-      bcc: Session.getActiveUser().getEmail(), // Cópia para o e-mail da Mood Carioca
+      to: cliente.email,
       subject: assunto,
-      htmlBody: corpoHtml,
+      htmlBody: corpoEmailHtml,
+      name: "Mood Carioca · Ateliê & Fábrica",
       attachments: [pdfBlob]
     });
 
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: true, pedidoId: pedido.id }))
-      .setMimeType(ContentService.MimeType.JSON);
-
+    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: false, erro: String(err) }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);
   }
 }
