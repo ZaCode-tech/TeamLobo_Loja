@@ -1,505 +1,275 @@
-/* MOTOR DE E-COMMERCE & VENDAS — MOD CARIOCA */
+/* LOJA TEAM LOBO — vitrine, animações 3D de interface, carrinho, checkout e Pix */
 (function () {
   "use strict";
-
-  var CFG = window.LOJA_CONFIG || {};
-  var PRODUTOS = window.PRODUTOS || [];
-  var CART_KEY = "mc-sacola-v1";
-
+  var L = window.LOJA || {}, root = document.documentElement;
   var $ = function (s, c) { return (c || document).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
-  var esc = function (s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  };
+  var money = function (c) { return (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var produtos = [], carrinho = [], filtro = "Todos", fonte = "reserva (produtos.js)";
 
-  function money(v) {
-    return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-  }
-
-  /* ---------- Estado da Sacola ---------- */
-  var cart = [];
-  try {
-    var saved = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
-    if (Array.isArray(saved)) cart = saved;
-  } catch (e) {}
-
-  function saveCart() {
-    try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) {}
-    atualizarBadge();
-  }
-
-  function atualizarBadge() {
-    var totalQtd = cart.reduce(function (acc, it) { return acc + it.qtd; }, 0);
-    var b = $("#cartN");
-    if (b) b.textContent = String(totalQtd);
-  }
-
-  function findProduto(id) {
-    for (var i = 0; i < PRODUTOS.length; i++) {
-      if (PRODUTOS[i].id === id) return PRODUTOS[i];
-    }
-    return null;
-  }
-
-  function adicionar(id, tam, cor, qtd) {
-    var p = findProduto(id);
-    if (!p) return;
-    qtd = Math.max(1, qtd || 1);
-    for (var i = 0; i < cart.length; i++) {
-      if (cart[i].id === id && cart[i].tam === tam && cart[i].cor === cor) {
-        cart[i].qtd += qtd;
-        saveCart();
-        return;
-      }
-    }
-    cart.push({
-      id: p.id,
-      nome: p.nome,
-      preco: p.preco,
-      foto: (p.fotos && p.fotos[0]) || "",
-      tam: tam || (p.tamanhos && p.tamanhos[0]) || "U",
-      cor: cor || (p.cores && p.cores[0]) || "Padrão",
-      qtd: qtd
-    });
-    saveCart();
-  }
-
-  function alterarQtd(idx, delta) {
-    if (!cart[idx]) return;
-    cart[idx].qtd += delta;
-    if (cart[idx].qtd <= 0) cart.splice(idx, 1);
-    saveCart();
-    renderCart();
-  }
-
-  function calcularTotais() {
-    var subtotal = cart.reduce(function (acc, it) { return acc + it.preco * it.qtd; }, 0);
-    var gratisAcima = Number(CFG.freteGratisAcimaDe || 199.90);
-    var frete = subtotal === 0 ? 0 : (subtotal >= gratisAcima ? 0 : Number(CFG.fretePadrao || 18.90));
-    return { subtotal: subtotal, frete: frete, total: subtotal + frete, gratisAcima: gratisAcima };
-  }
-
-  /* ---------- Sacola Modal ---------- */
-  function abrirCart() {
-    renderCart();
-    var dlg = $("#dlgCart");
-    if (dlg && !dlg.open) dlg.showModal();
-  }
-
-  function renderCart() {
-    var body = $("#cartBody");
-    if (!body) return;
-    if (!cart.length) {
-      body.innerHTML =
-        '<h2>Sua sacola</h2>' +
-        '<p style="margin:1.2rem 0">Sua sacola está vazia. Escolha um modelo exclusivo da Mod Carioca na vitrine!</p>' +
-        '<button type="button" class="btn btn-accent" data-close>Explorar coleção</button>';
-      return;
+  /* ---------- Efeitos 3D de Interface (Partículas Hero, Tilt 3D e Scroll Reveal) ---------- */
+  function initHeroEffects() {
+    var vid = $("#heroVideo");
+    if (vid) {
+      vid.addEventListener("error", function () { vid.style.display = "none"; }, true);
+      var src = $("source", vid);
+      if (src) src.addEventListener("error", function () { vid.style.display = "none"; });
     }
 
-    var t = calcularTotais();
-    var faltaGratis = Math.max(0, t.gratisAcima - t.subtotal);
-
-    var itensHtml = cart.map(function (it, idx) {
-      var mono = esc((it.nome || "MC").slice(0, 2).toUpperCase());
-      var media = it.foto
-        ? '<img src="' + esc(it.foto) + '" alt="" onerror="this.remove()">'
-        : mono;
-      return (
-        '<div class="item">' +
-          '<div class="item-badge">' + media + '</div>' +
-          '<div>' +
-            '<strong>' + esc(it.nome) + '</strong>' +
-            '<small>Cor: ' + esc(it.cor) + ' · Tam: ' + esc(it.tam) + '</small>' +
-            '<small>' + money(it.preco) + ' cada</small>' +
-          '</div>' +
-          '<div class="stp">' +
-            '<button type="button" data-step="' + idx + '" data-d="-1" aria-label="Diminuir">−</button>' +
-            '<b>' + it.qtd + '</b>' +
-            '<button type="button" data-step="' + idx + '" data-d="1" aria-label="Aumentar">+</button>' +
-          '</div>' +
-        '</div>'
-      );
-    }).join("");
-
-    body.innerHTML =
-      '<h2>Sua sacola (' + cart.reduce(function (a, b) { return a + b.qtd; }, 0) + ')</h2>' +
-      (faltaGratis > 0
-        ? '<p class="hint">Faltam <strong>' + money(faltaGratis) + '</strong> para ganhar <strong>Frete Grátis</strong>!</p>'
-        : '<p class="hint" style="color:#0f8a4b;font-weight:700">Parabéns! Você ganhou Frete Grátis direto da fábrica.</p>') +
-      '<div>' + itensHtml + '</div>' +
-      '<div class="tot"><span>Total estimado</span><b>' + money(t.total) + '</b></div>' +
-      '<div class="panel-actions">' +
-        '<button type="button" class="btn btn-accent" id="goCheckoutBtn">Finalizar compra</button>' +
-        '<button type="button" class="btn ghost" id="quickZapCartBtn">Pedir pelo WhatsApp</button>' +
-      '</div>';
-  }
-
-  /* ---------- Checkout, Pix & WhatsApp ---------- */
-  function abrirCheckout() {
-    var dCart = $("#dlgCart");
-    if (dCart && dCart.open) dCart.close();
-    if (!cart.length) {
-      abrirCart();
-      return;
-    }
-    renderResumoCheckout();
-    var dlg = $("#dlgCheck");
-    if (dlg && !dlg.open) dlg.showModal();
-  }
-
-  function renderResumoCheckout() {
-    var box = $("#resumo");
-    if (!box) return;
-    var t = calcularTotais();
-    var linhas = cart.map(function (it) {
-      return '<div><span>' + it.qtd + 'x ' + esc(it.nome) + ' (' + esc(it.cor) + ', ' + esc(it.tam) + ')</span><b>' + money(it.preco * it.qtd) + '</b></div>';
-    }).join("");
-    linhas += '<div><span>Frete</span><b>' + (t.frete === 0 ? "Grátis" : money(t.frete)) + '</b></div>';
-    linhas += '<div class="t"><span>Total do pedido</span><b>' + money(t.total) + '</b></div>';
-    box.innerHTML = linhas;
-  }
-
-  /* Gerador de Payload EMV Pix + QR SVG */
-  function crc16(str) {
-    var crc = 0xFFFF;
-    for (var i = 0; i < str.length; i++) {
-      crc ^= str.charCodeAt(i) << 8;
-      for (var j = 0; j < 8; j++) {
-        crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
-        crc &= 0xFFFF;
-      }
-    }
-    return crc.toString(16).toUpperCase().padStart(4, "0");
-  }
-
-  function emvField(id, val) {
-    var len = String(val.length).padStart(2, "0");
-    return id + len + val;
-  }
-
-  function gerarPayloadPix(valor, txid) {
-    var chave = String(CFG.pixChave || "21982814880");
-    var nome = String(CFG.pixTitular || "MOD CARIOCA").slice(0, 25);
-    var cidade = String(CFG.pixCidade || "RIO DE JANEIRO").slice(0, 15);
-    var gui = emvField("00", "br.gov.bcb.pix") + emvField("01", chave);
-    var payload =
-      emvField("00", "01") +
-      emvField("26", gui) +
-      emvField("52", "0000") +
-      emvField("53", "986") +
-      emvField("54", Number(valor).toFixed(2)) +
-      emvField("58", "BR") +
-      emvField("59", nome) +
-      emvField("60", cidade) +
-      emvField("62", emvField("05", txid || "MODCARIOCA")) +
-      "6304";
-    return payload + crc16(payload);
-  }
-
-  function montarMensagemWhatsApp(dados, pedidoId, pagamentoLabel) {
-    var t = calcularTotais();
-    var linhas = [
-      "Olá *Mod Carioca*! Acabei de montar meu pedido no site:",
-      "",
-      "*Pedido:* #" + pedidoId,
-      "*Cliente:* " + dados.nome,
-      "*Telefone:* " + dados.telefone,
-      "*Pagamento:* " + pagamentoLabel,
-      "",
-      "*Peças escolhidas:*"
-    ];
-    cart.forEach(function (it) {
-      linhas.push("• " + it.qtd + "x " + it.nome + " | Cor: " + it.cor + " | Tam: " + it.tam + " — " + money(it.preco * it.qtd));
-    });
-    linhas.push("");
-    linhas.push("*Subtotal:* " + money(t.subtotal));
-    linhas.push("*Frete:* " + (t.frete === 0 ? "Grátis" : money(t.frete)));
-    linhas.push("*Total:* " + money(t.total));
-    if (dados.rua) {
-      linhas.push("");
-      linhas.push("*Entrega:* " + dados.rua + ", " + dados.numero + (dados.complemento ? " - " + dados.complemento : "") + " - " + dados.bairro + ", " + dados.cidade + "/" + dados.uf + " (CEP " + dados.cep + ")");
-    }
-    return "https://wa.me/" + (CFG.whatsappNumero || "5521982814880") + "?text=" + encodeURIComponent(linhas.join("\n"));
-  }
-
-  function validarCPF(cpf) {
-    cpf = String(cpf || "").replace(/\D/g, "");
-    if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
-    var s = 0, r;
-    for (var i = 1; i <= 9; i++) s += parseInt(cpf.substring(i - 1, i), 10) * (11 - i);
-    r = (s * 10) % 11;
-    if (r === 10 || r === 11) r = 0;
-    if (r !== parseInt(cpf.substring(9, 10), 10)) return false;
-    s = 0;
-    for (var j = 1; j <= 10; j++) s += parseInt(cpf.substring(j - 1, j), 10) * (12 - j);
-    r = (s * 10) % 11;
-    if (r === 10 || r === 11) r = 0;
-    return r === parseInt(cpf.substring(10, 11), 10);
-  }
-
-  function bindCheckoutForm() {
-    var form = $("#form");
-    if (!form) return;
-
-    /* Máscaras de CPF, Telefone e CEP */
-    form.cpf.addEventListener("input", function () {
-      var v = this.value.replace(/\D/g, "").slice(0, 11);
-      v = v.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2");
-      this.value = v;
-    });
-
-    form.telefone.addEventListener("input", function () {
-      var v = this.value.replace(/\D/g, "").slice(0, 11);
-      if (v.length > 6) v = v.replace(/^(\d{2})(\d{5})(\d{0,4}).*/, "($1) $2-$3");
-      else if (v.length > 2) v = v.replace(/^(\d{2})(\d{0,5})/, "($1) $2");
-      this.value = v;
-    });
-
-    form.cep.addEventListener("input", function () {
-      var v = this.value.replace(/\D/g, "").slice(0, 8);
-      if (v.length > 5) v = v.replace(/^(\d{5})(\d{0,3})/, "$1-$2");
-      this.value = v;
-      if (v.replace(/\D/g, "").length === 8) {
-        fetch("https://viacep.com.br/ws/" + v.replace(/\D/g, "") + "/json/")
-          .then(function (r) { return r.json(); })
-          .then(function (d) {
-            if (!d.erro) {
-              if (d.logradouro) form.rua.value = d.logradouro;
-              if (d.bairro) form.bairro.value = d.bairro;
-              if (d.localidade) form.cidade.value = d.localidade;
-              if (d.uf) form.uf.value = d.uf;
-            }
-          })
-          .catch(function () {});
-      }
-    });
-
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var err = $("#erro");
-      err.textContent = "";
-
-      if (form.hp && form.hp.value) return;
-      var fd = new FormData(form);
-      var dados = {
-        nome: String(fd.get("nome") || "").trim(),
-        email: String(fd.get("email") || "").trim(),
-        cpf: String(fd.get("cpf") || "").trim(),
-        telefone: String(fd.get("telefone") || "").trim(),
-        cep: String(fd.get("cep") || "").trim(),
-        numero: String(fd.get("numero") || "").trim(),
-        rua: String(fd.get("rua") || "").trim(),
-        complemento: String(fd.get("complemento") || "").trim(),
-        bairro: String(fd.get("bairro") || "").trim(),
-        cidade: String(fd.get("cidade") || "").trim(),
-        uf: String(fd.get("uf") || "").trim().toUpperCase(),
-        pagamento: String(fd.get("pagamento") || "pix"),
-        ok: fd.get("ok")
-      };
-
-      if (dados.nome.length < 3) { err.textContent = "Informe seu nome completo."; return; }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email)) { err.textContent = "Informe um e-mail válido."; return; }
-      if (!validarCPF(dados.cpf)) { err.textContent = "CPF inválido. Verifique os números digitados."; return; }
-      if (dados.telefone.replace(/\D/g, "").length < 10) { err.textContent = "Informe um telefone/WhatsApp válido."; return; }
-      if (dados.cep.replace(/\D/g, "").length !== 8 || !dados.rua || !dados.numero || !dados.bairro || !dados.cidade) {
-        err.textContent = "Preencha o endereço completo de entrega.";
-        return;
-      }
-      if (!dados.ok) { err.textContent = "Marque a caixa de autorização para concluir o pedido."; return; }
-
-      var pedidoId = "MC" + String(Date.now()).slice(-6);
-      var t = calcularTotais();
-      var mapPag = { pix: "Pix", credito: "Cartão de Crédito", debito: "Cartão de Débito", whatsapp: "Combinar no WhatsApp" };
-      var zapUrl = montarMensagemWhatsApp(dados, pedidoId, mapPag[dados.pagamento] || "Pix");
-      var pixCode = gerarPayloadPix(t.total, pedidoId);
-
-      var body = $("#checkBody");
-      body.innerHTML =
-        '<div class="pix-box">' +
-          '<span class="eyebrow">Pedido #' + pedidoId + ' registrado</span>' +
-          '<h2>Obrigada, ' + esc(dados.nome.split(" ")[0]) + '!</h2>' +
-          '<p>Valor total: <strong>' + money(t.total) + '</strong> (' + esc(mapPag[dados.pagamento]) + ')</p>' +
-          (dados.pagamento === "pix"
-            ? '<p>Copie o código <strong>Pix Copia e Cola</strong> abaixo e pague no aplicativo do seu banco:</p>' +
-              '<textarea id="cola" rows="3" readonly>' + esc(pixCode) + '</textarea>' +
-              '<div class="pix-actions">' +
-                '<button type="button" class="btn btn-accent" id="copyPixBtn">Copiar código Pix</button>' +
-                '<a class="btn ghost" href="' + esc(zapUrl) + '" target="_blank" rel="noopener">Enviar comprovante no WhatsApp</a>' +
-              '</div>'
-            : '<p>Clique abaixo para enviar seu pedido completo diretamente para a equipe da <strong>Mod Carioca</strong> no WhatsApp e finalizar o pagamento:</p>' +
-              '<div class="pix-actions">' +
-                '<a class="btn btn-accent" href="' + esc(zapUrl) + '" target="_blank" rel="noopener">Finalizar no WhatsApp (21) 98281-4880</a>' +
-              '</div>') +
-        '</div>';
-
-      var copyBtn = $("#copyPixBtn");
-      if (copyBtn) {
-        copyBtn.addEventListener("click", function () {
-          var ta = $("#cola");
-          if (ta) {
-            ta.select();
-            try { navigator.clipboard.writeText(ta.value); } catch (e) { document.execCommand("copy"); }
-            copyBtn.textContent = "Código Pix copiado ✓";
-          }
-        });
-      }
-
-      cart = [];
-      saveCart();
-    });
-  }
-
-  /* ---------- Filtros, Busca & Ordenação ---------- */
-  var filtroCat = "Todas";
-  var termoBusca = "";
-  var ordem = "novos";
-
-  function renderCategorias() {
-    var host = $("#cats");
-    if (!host) return;
-    var cats = ["Todas"];
-    PRODUTOS.forEach(function (p) {
-      if (p.categoria && cats.indexOf(p.categoria) < 0) cats.push(p.categoria);
-    });
-    host.innerHTML = cats.map(function (c) {
-      return '<button type="button" class="chip" data-cat="' + esc(c) + '" aria-pressed="' + (c === filtroCat) + '">' + esc(c) + '</button>';
-    }).join("");
-  }
-
-  function aplicarFiltros() {
-    var q = termoBusca.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    var filtrados = PRODUTOS.filter(function (p) {
-      if (filtroCat !== "Todas" && p.categoria !== filtroCat) return false;
-      if (!q) return true;
-      var hay = (p.nome + " " + p.categoria + " " + p.descricao + " " + (p.cores || []).join(" "))
-        .toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      return hay.indexOf(q) >= 0;
-    });
-
-    if (ordem === "menor") filtrados.sort(function (a, b) { return a.preco - b.preco; });
-    else if (ordem === "maior") filtrados.sort(function (a, b) { return b.preco - a.preco; });
-    else filtrados.sort(function (a, b) { return (b.novo ? 1 : 0) - (a.novo ? 1 : 0); });
-
-    if (window.Vitrine) window.Vitrine.render(filtrados);
-  }
-
-  /* ---------- Efeitos Visuais (Tema, Partículas, Tilt & Reveal) ---------- */
-  function initUI() {
-    var rodape = $("#rodape");
-    if (rodape) {
-      rodape.textContent = "© " + new Date().getFullYear() + " " + (CFG.nome || "Mod Carioca") + " — Modelos Exclusivos & Fábrica Própria · " + (CFG.cidade || "Rio de Janeiro - RJ");
-    }
-
-    var themeBtn = $(".theme");
-    if (themeBtn) {
-      themeBtn.addEventListener("click", function () {
-        var cur = document.documentElement.dataset.theme === "light" ? "rosa" : "light";
-        document.documentElement.dataset.theme = cur;
-        try { localStorage.setItem("mc-theme", cur); } catch (e) {}
-      });
-    }
-
-    var cartBtn = $("#cartBtn");
-    if (cartBtn) cartBtn.addEventListener("click", abrirCart);
-
-    document.addEventListener("click", function (e) {
-      if (e.target.closest("[data-close]")) {
-        var d = e.target.closest("dialog");
-        if (d && d.open) d.close();
-      }
-      var stepBtn = e.target.closest("[data-step]");
-      if (stepBtn) {
-        alterarQtd(+stepBtn.dataset.step, +stepBtn.dataset.d);
-      }
-      if (e.target.closest("#goCheckoutBtn")) {
-        abrirCheckout();
-      }
-      if (e.target.closest("#quickZapCartBtn")) {
-        var url = montarMensagemWhatsApp({ nome: "Cliente pelo Site", telefone: "" }, "MC" + String(Date.now()).slice(-5), "Atendimento WhatsApp");
-        window.open(url, "_blank", "noopener");
-      }
-      var catBtn = e.target.closest("[data-cat]");
-      if (catBtn) {
-        filtroCat = catBtn.dataset.cat;
-        renderCategorias();
-        aplicarFiltros();
-      }
-    });
-
-    var searchInput = $("#q");
-    if (searchInput) {
-      searchInput.addEventListener("input", function () {
-        termoBusca = this.value.trim();
-        aplicarFiltros();
-      });
-    }
-
-    var ordSelect = $("#ord");
-    if (ordSelect) {
-      ordSelect.addEventListener("change", function () {
-        ordem = this.value;
-        aplicarFiltros();
-      });
-    }
-
-    /* Animação suave de entrada das seções */
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) en.target.classList.add("in");
-      });
-    }, { threshold: 0.1 });
-    $$(".reveal").forEach(function (el) { io.observe(el); });
-
-    /* Partículas douradas e pérola no Hero */
     var cv = $("#heroParticles");
-    if (cv && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      var ctx = cv.getContext("2d");
-      var pts = [];
-      var resize = function () { cv.width = cv.offsetWidth; cv.height = cv.offsetHeight; };
-      resize();
-      window.addEventListener("resize", resize);
-      for (var i = 0; i < 34; i++) {
-        pts.push({
-          x: Math.random() * cv.width,
-          y: Math.random() * cv.height,
-          r: 1 + Math.random() * 2.2,
-          vx: (Math.random() - 0.5) * 0.35,
-          vy: -0.15 - Math.random() * 0.4,
-          gold: i % 3 === 0
-        });
+    if (!cv || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var ctx = cv.getContext("2d");
+    var pts = [];
+    function resize() {
+      cv.width = cv.offsetWidth || window.innerWidth;
+      cv.height = cv.offsetHeight || 600;
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    for (var i = 0; i < 38; i++) {
+      pts.push({
+        x: Math.random() * cv.width,
+        y: Math.random() * cv.height,
+        z: 0.3 + Math.random() * 0.9,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: -0.25 - Math.random() * 0.55,
+        accent: i % 4 === 0
+      });
+    }
+
+    function tick() {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      for (var j = 0; j < pts.length; j++) {
+        var p = pts[j];
+        p.x += p.vx * p.z;
+        p.y += p.vy * p.z;
+        if (p.y < -10) { p.y = cv.height + 10; p.x = Math.random() * cv.width; }
+        if (p.x < -10) p.x = cv.width + 10;
+        if (p.x > cv.width + 10) p.x = -10;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 1.3 * p.z, 0, Math.PI * 2);
+        ctx.fillStyle = p.accent ? "rgba(56,189,248,0.65)" : "rgba(226,232,240,0.35)";
+        ctx.fill();
       }
-      (function tick() {
-        ctx.clearRect(0, 0, cv.width, cv.height);
-        pts.forEach(function (p) {
-          p.x += p.vx;
-          p.y += p.vy;
-          if (p.y < 0) p.y = cv.height;
-          if (p.x < 0) p.x = cv.width;
-          if (p.x > cv.width) p.x = 0;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = p.gold ? "rgba(255,209,102,0.55)" : "rgba(255,255,255,0.45)";
-          ctx.fill();
+      requestAnimationFrame(tick);
+    }
+    tick();
+  }
+
+  function initTiltAndReveal() {
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.addEventListener("pointermove", function (e) {
+        if (e.pointerType === "touch") return;
+        var el = e.target.closest("[data-tilt]");
+        $$("[data-tilt]").forEach(function (card) {
+          if (card !== el) card.style.transform = "";
         });
-        requestAnimationFrame(tick);
-      })();
+        if (!el) return;
+        var r = el.getBoundingClientRect();
+        var max = +(el.dataset.tiltMax || 6);
+        var px = (e.clientX - r.left) / r.width - 0.5;
+        var py = (e.clientY - r.top) / r.height - 0.5;
+        el.style.transform = "perspective(1000px) rotateX(" + (-py * max * 2).toFixed(2) + "deg) rotateY(" + (px * max * 2).toFixed(2) + "deg)";
+      });
+    }
+
+    var revs = $$(".reveal");
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+        });
+      }, { threshold: 0.12 });
+      revs.forEach(function (el) { io.observe(el); });
+    } else {
+      revs.forEach(function (el) { el.classList.add("in"); });
     }
   }
 
-  /* Exposição global exigida pela vitrine3d.js */
-  window.LojaCore = {
-    money: money,
-    adicionar: adicionar,
-    abrirCheckout: abrirCheckout,
-    abrirCart: abrirCart
+  /* ---------- Pix (BR Code) ---------- */
+  function emv(id, v) { return id + ("0" + v.length).slice(-2) + v; }
+  function crc16(s) {
+    var c = 0xFFFF;
+    for (var i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (var j = 0; j < 8; j++) c = (c & 0x8000) ? ((c << 1) ^ 0x1021) : (c << 1); c &= 0xFFFF; }
+    return ("000" + c.toString(16).toUpperCase()).slice(-4);
+  }
+  function limpa(s, n) { return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 ]/g, "").toUpperCase().slice(0, n); }
+  function pixPayload(chave, nome, cidade, centavos, txid) {
+    var p = emv("00", "01") + emv("01", "11") + emv("26", emv("00", "br.gov.bcb.pix") + emv("01", chave)) + emv("52", "0000") + emv("53", "986") +
+      emv("54", (centavos / 100).toFixed(2)) + emv("58", "BR") + emv("59", limpa(nome, 25) || "LOJA") + emv("60", limpa(cidade, 15) || "BRASIL") +
+      emv("62", emv("05", String(txid).replace(/[^A-Za-z0-9]/g, "").slice(0, 25) || "***")) + "6304";
+    return p + crc16(p);
+  }
+  window.__pix = { pixPayload: pixPayload, crc16: crc16 };
+
+  /* ---------- Validações e máscaras ---------- */
+  function cpfOk(c) {
+    c = c.replace(/\D/g, "");
+    if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
+    for (var t = 9; t < 11; t++) { var s = 0; for (var i = 0; i < t; i++) s += +c[i] * (t + 1 - i); if (((s * 10) % 11) % 10 !== +c[t]) return false; }
+    return true;
+  }
+  var masks = {
+    cpf: function (v) { v = v.replace(/\D/g, "").slice(0, 11); return v.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2"); },
+    tel: function (v) { v = v.replace(/\D/g, "").slice(0, 11); return v.length > 10 ? v.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3") : v.replace(/(\d{2})(\d{4})(\d{0,4})/, "($1) $2-$3").replace(/-$/, ""); },
+    cep: function (v) { v = v.replace(/\D/g, "").slice(0, 8); return v.length > 5 ? v.slice(0, 5) + "-" + v.slice(5) : v; }
   };
 
-  atualizarBadge();
-  renderCategorias();
-  bindCheckoutForm();
-  initUI();
-  aplicarFiltros();
+  /* ---------- Carrinho ---------- */
+  function salvar() { try { localStorage.setItem("tl-loja-cart", JSON.stringify(carrinho)); } catch (e) {} atualizaBadge(); }
+  function carregarCarrinho() { try { carrinho = JSON.parse(localStorage.getItem("tl-loja-cart") || "[]"); } catch (e) { carrinho = []; } }
+  function prod(id) { return produtos.filter(function (p) { return p.id === id; })[0]; }
+  function linhas() { return carrinho.map(function (i) { var p = prod(i.id); return p ? { i: i, p: p } : null; }).filter(Boolean); }
+  function subtotal() { return linhas().reduce(function (s, l) { return s + l.p.preco * l.i.qtd; }, 0); }
+  function atualizaBadge() { var n = carrinho.reduce(function (s, i) { return s + i.qtd; }, 0); $("#cartN").textContent = n; var d = $("#detN"); if (d) d.textContent = n; }
+  function adicionar(id, tam, cor, qtd) {
+    var ex = carrinho.filter(function (i) { return i.id === id && i.tam === tam && i.cor === cor; })[0];
+    if (ex) ex.qtd = Math.min(10, ex.qtd + qtd); else carrinho.push({ id: id, tam: tam, cor: cor, qtd: Math.min(10, qtd) });
+    salvar();
+  }
+
+  /* ---------- Diálogos ---------- */
+  function abrir(d) { if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
+  $$("dialog").forEach(function (d) {
+    d.addEventListener("click", function (e) { if (e.target === d || (e.target.dataset && "close" in e.target.dataset)) d.close(); });
+  });
+
+  /* ---------- Vitrine ---------- */
+  function foto(p, cls) {
+    var mono = esc(p.nome.split(" ").slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase());
+    return '<div class="ph ' + (cls || "") + '" data-mono="' + mono + '">' + (p.fotos && p.fotos[0] ? '<img src="' + esc(p.fotos[0]) + '" alt="' + esc(p.nome) + '" loading="lazy" decoding="async">' : "") + "</div>";
+  }
+  function plano(el) { $$(".ph img", el).forEach(function (im) { var f = function () { im.parentNode.classList.add("noimg"); }; im.addEventListener("error", f); if (im.complete && !im.naturalWidth) f(); }); $$(".ph", el).forEach(function (d) { if (!$("img", d)) d.classList.add("noimg"); }); }
+  function renderCats() {
+    var cats = ["Todos"].concat(produtos.map(function (p) { return p.categoria; }).filter(function (c, i, a) { return a.indexOf(c) === i; }));
+    $("#cats").innerHTML = cats.map(function (c) { return '<button type="button" class="chip" aria-pressed="' + (c === filtro) + '">' + esc(c) + "</button>"; }).join("");
+  }
+  function renderGrid() {
+    var q = $("#q").value.trim().toLowerCase(), o = $("#ord").value;
+    var lista = produtos.filter(function (p) { return (filtro === "Todos" || p.categoria === filtro) && (!q || (p.nome + " " + p.categoria).toLowerCase().indexOf(q) >= 0); });
+    lista.sort(function (a, b) { return o === "menor" ? a.preco - b.preco : o === "maior" ? b.preco - a.preco : (b.novo ? 1 : 0) - (a.novo ? 1 : 0); });
+    if (window.Vitrine) window.Vitrine.render(lista);
+  }
+  $("#cats").addEventListener("click", function (e) { var b = e.target.closest(".chip"); if (!b) return; filtro = b.textContent; renderCats(); renderGrid(); });
+  $("#q").addEventListener("input", renderGrid); $("#ord").addEventListener("change", renderGrid);
+
+  function abrirCarrinho() {
+    var ls = linhas(), b = $("#cartBody");
+    if (!ls.length) { b.innerHTML = "<h2>Carrinho</h2><p>Seu carrinho está vazio.</p>"; abrir($("#dlgCart")); return; }
+    b.innerHTML = "<h2>Carrinho</h2>" + ls.map(function (l, n) {
+      return '<div class="item">' + foto(l.p, "mini") + '<div><b>' + esc(l.p.nome) + "</b><small>" + esc([l.i.tam, l.i.cor].filter(Boolean).join(" · ")) + "</small><span>" + money(l.p.preco) + '</span></div><div class="stp"><button type="button" data-n="' + n + '" data-d="-1" aria-label="Diminuir">−</button><span>' + l.i.qtd + '</span><button type="button" data-n="' + n + '" data-d="1" aria-label="Aumentar">+</button><button type="button" data-n="' + n + '" data-d="x" aria-label="Remover">🗑</button></div></div>';
+    }).join("") + '<p class="tot">Subtotal <b>' + money(subtotal()) + '</b></p><button class="btn btn-accent" type="button" id="goCheck">Finalizar compra</button>';
+    plano(b); $("#goCheck").onclick = function () { $("#dlgCart").close(); abrirCheckout(); }; abrir($("#dlgCart"));
+  }
+  $("#cartBody").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-d]"); if (!b) return; var ls = linhas(), l = ls[+b.dataset.n]; if (!l) return;
+    if (b.dataset.d === "x") carrinho.splice(carrinho.indexOf(l.i), 1); else l.i.qtd = Math.max(0, Math.min(10, l.i.qtd + +b.dataset.d));
+    carrinho = carrinho.filter(function (i) { return i.qtd > 0; }); salvar(); abrirCarrinho();
+  });
+  $("#cartBtn").onclick = abrirCarrinho;
+
+  /* ---------- Checkout ---------- */
+  var form = $("#form"), checkHtml = $("#checkBody").innerHTML;
+  function abrirCheckout() {
+    if (!linhas().length) { abrirCarrinho(); return; }
+    var fr = L.freteCentavos || 0;
+    $("#resumo").innerHTML = linhas().map(function (l) { return "<div><span>" + l.i.qtd + "× " + esc(l.p.nome) + " " + esc([l.i.tam, l.i.cor].filter(Boolean).join(" · ")) + "</span><b>" + money(l.p.preco * l.i.qtd) + "</b></div>"; }).join("") +
+      "<div><span>Frete</span><b>" + (fr ? money(fr) : "a combinar") + '</b></div><div class="t"><span>Total</span><b>' + money(subtotal() + fr) + "</b></div>";
+    $("#erro").textContent = ""; abrir($("#dlgCheck"));
+  }
+  ["cpf", "telefone", "telefone2", "cep"].forEach(function (n) {
+    var el = form.elements[n], m = n === "cpf" ? masks.cpf : n === "cep" ? masks.cep : masks.tel;
+    el.addEventListener("input", function () { el.value = m(el.value); });
+  });
+  form.elements.cep.addEventListener("blur", function () {
+    var c = form.elements.cep.value.replace(/\D/g, ""); if (c.length !== 8) return;
+    fetch("https://viacep.com.br/ws/" + c + "/json/").then(function (r) { return r.json(); }).then(function (j) {
+      if (j.erro) return; form.elements.rua.value = j.logradouro || form.elements.rua.value; form.elements.bairro.value = j.bairro || form.elements.bairro.value;
+      form.elements.cidade.value = j.localidade || ""; form.elements.uf.value = j.uf || ""; form.elements.numero.focus();
+    }).catch(function () {});
+  });
+  function dados() {
+    var f = form.elements, v = function (n) { return f[n].value.trim(); };
+    return { itens: carrinho.map(function (i) { return { id: i.id, tam: i.tam, cor: i.cor, qtd: i.qtd }; }), pagamento: $('input[name="pagamento"]:checked').value, consentimento: f.ok.checked, hp: f.hp.value,
+      comprador: { nome: v("nome"), email: v("email"), cpf: v("cpf"), telefone: v("telefone"), telefone2: v("telefone2"), cep: v("cep"), rua: v("rua"), numero: v("numero"), complemento: v("complemento"), bairro: v("bairro"), cidade: v("cidade"), uf: v("uf") } };
+  }
+  function validar(d) {
+    var c = d.comprador, dig = function (s) { return s.replace(/\D/g, ""); };
+    if (c.nome.split(/\s+/).filter(Boolean).length < 2) return "Informe o nome completo.";
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email)) return "E-mail inválido.";
+    if (!cpfOk(c.cpf)) return "CPF inválido.";
+    if (dig(c.telefone).length < 10) return "Telefone inválido.";
+    if (c.telefone2 && dig(c.telefone2).length < 10) return "Telefone secundário inválido.";
+    if (dig(c.cep).length !== 8 || !c.rua || !c.numero || !c.bairro || !c.cidade || c.uf.length !== 2) return "Preencha o endereço completo.";
+    if (!d.consentimento) return "Marque a autorização de uso dos dados para continuar.";
+    return "";
+  }
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var d = dados(), msg = validar(d); if (msg) { $("#erro").textContent = msg; return; }
+    $("#erro").textContent = ""; var btn = $("#enviar"); btn.disabled = true; btn.textContent = "Enviando…";
+    var fim = function () { btn.disabled = false; btn.textContent = "Finalizar pedido"; };
+    if (!L.endpoint) {
+      var sub = subtotal(), fr = L.freteCentavos || 0; mostrarResultado(d, { ok: true, id: "TL-DEMO01", total: sub + fr }, true); fim(); return;
+    }
+    var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, 25000);
+    fetch(L.endpoint, { method: "POST", body: JSON.stringify(d), signal: ctl.signal }).then(function (r) { return r.json(); }).then(function (j) {
+      clearTimeout(to); fim();
+      if (!j.ok) { $("#erro").textContent = j.erro || "Não foi possível registrar o pedido."; return; }
+      mostrarResultado(d, j, false);
+    }).catch(function () { clearTimeout(to); fim(); $("#erro").textContent = "Sem conexão com a loja. Tente de novo em instantes."; });
+  });
+
+  function mostrarResultado(d, r, demo) {
+    var b = $("#checkBody"), email = esc(d.comprador.email), zap = "https://wa.me/" + (L.whatsapp || "") + "?text=" + encodeURIComponent("Olá! Fiz o pedido " + r.id + " (" + money(r.total) + ") na " + (L.nome || "loja") + ".");
+    var topo = (demo ? '<p class="aviso">MODO DEMONSTRAÇÃO: este pedido não foi enviado para a loja.</p>' : "") + "<h2>Pedido " + esc(r.id) + " registrado</h2><p>Total: <b>" + money(r.total) + "</b></p>";
+    var fim = '<p class="hint">Quando a loja confirmar o pagamento, o comprovante de venda chega em <b>' + email + '</b>. Guarde o código do pedido.</p><a class="btn ghost" href="' + zap + '" target="_blank" rel="noopener">Avisar a loja no WhatsApp</a> <button class="btn" type="button" data-close>Fechar</button>';
+    if (d.pagamento === "pix") {
+      if (!L.pix || !L.pix.chave) { b.innerHTML = topo + '<p class="erro">A chave Pix da loja ainda não foi configurada. Fale com a loja pelo WhatsApp.</p>' + fim; limpa(); return; }
+      var code = pixPayload(L.pix.chave, L.pix.nomeRecebedor, L.pix.cidade, r.total, r.id.replace(/-/g, "")), qr = qrcode(0, "M"); qr.addData(code); qr.make();
+      b.innerHTML = topo + '<div class="qr">' + qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true }) + '</div><p class="hint">Abra o app do seu banco, escolha Pix e leia o QR code, ou use o Pix copia e cola:</p><textarea id="cola" readonly rows="3">' + esc(code) + '</textarea><button class="btn btn-accent" type="button" id="copiar">Copiar código Pix</button>' +
+        "<p class=\"hint\">Confira o valor e o nome do recebedor antes de pagar.</p>" + fim;
+      $("#copiar").onclick = function () { var t = $("#cola"); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).catch(function () { document.execCommand("copy"); }); this.textContent = "Código copiado ✓"; };
+    } else {
+      var link = L.cartao && L.cartao[d.pagamento];
+      b.innerHTML = topo + (link ? '<p>Pague no cartão pelo link seguro do provedor de pagamento. Informe o código <b>' + esc(r.id) + '</b> se pedido.</p><a class="btn btn-accent" href="' + esc(link) + '" target="_blank" rel="noopener">Pagar no cartão</a>'
+        : "<p>A loja vai enviar o link para você pagar no cartão por WhatsApp ou e-mail.</p>") + fim;
+    }
+    limpa();
+    function limpa() { if (!demo) { carrinho = []; salvar(); } }
+  }
+  $("#dlgCheck").addEventListener("close", function () { if ($("#checkBody").innerHTML.indexOf("registrado") >= 0) { $("#checkBody").innerHTML = checkHtml; location.reload(); } });
+
+  /* ---------- Tema, rodapé e início ---------- */
+  var tb = $(".theme");
+  tb.addEventListener("click", function () { var n = root.dataset.theme === "dark" ? "light" : "dark"; root.dataset.theme = n; try { localStorage.setItem("tl-theme", n); } catch (e) {} });
+  $("#oficial").href = $("#oficial2").href = L.oficialUrl || "#";
+  $("#zap").href = "https://wa.me/" + (L.whatsapp || "");
+  $("#rodape").textContent = [L.nome, L.razaoSocial, "CNPJ " + L.cnpj, L.telefone, L.cidade].filter(Boolean).join(" · ");
+
+  function carregar() {
+    var reserva = function () { return window.PRODUTOS || []; };
+    if (!L.endpoint) return Promise.resolve(reserva());
+    var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, 8000);
+    return fetch(L.endpoint + "?action=catalogo&_=" + Date.now(), { signal: ctl.signal, cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { clearTimeout(to); if (j.ok && j.produtos.length) { fonte = "planilha"; return j.produtos; } return reserva(); }).catch(function () { return reserva(); });
+  }
+  window.LojaCore = { prod: prod, adicionar: adicionar, abrirCarrinho: abrirCarrinho, abrirCheckout: abrirCheckout, money: money };
+  function aviso(t) { var d = document.createElement("div"); d.className = "demo-bar"; d.textContent = t; document.body.insertBefore(d, document.body.firstChild); }
+  if (!window.LOJA) aviso("Atenção: o arquivo config.js não carregou. Ele precisa começar com window.LOJA = { e não pode conter o código do Code.gs.");
+  else if (!L.endpoint) aviso("Modo demonstração: a loja ainda não está ligada à planilha (endpoint vazio no config.js). Os produtos vêm do produtos.js e os pedidos não são enviados.");
+
+  initHeroEffects();
+  initTiltAndReveal();
+  carregarCarrinho();
+  carregar().then(function (lista) {
+    if (/[?&]debug\b/.test(location.search)) aviso("Catálogo lido de: " + fonte);
+    produtos = lista;
+    carrinho = carrinho.filter(function (i) { return prod(i.id); });
+    salvar();
+    renderCats();
+    renderGrid();
+  });
 })();
