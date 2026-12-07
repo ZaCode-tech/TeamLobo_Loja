@@ -48,7 +48,7 @@ window.PRODUTOS = [
     id: "shorts-lobo",
     nome: "Shorts de Treino Team Lobo",
     categoria: "Shorts",
-    preco: 0001,
+    preco: 000001,
     tamanhos: ["P", "M", "G", "GG"],
     cores: ["Preto", "Grafite", "Azul"],
     fotos: [
