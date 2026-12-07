@@ -11,7 +11,7 @@ window.LOJA = {
   emailLoja: "Isacgoncalves2022@Gmail.com",
 
   // URL da implantação do Web App do Google Apps Script (termina com /exec)
-  endpoint: "AKfycbwBmeb-9PgVzkSzxN7ZYb2n7NJtyVZ6Hm8yc29qU6NnlQzGZtbdx2yF0ObHi4-iBoo8",
+  endpoint: "https://script.google.com/macros/s/AKfycbwBmeb-9PgVzkSzxN7ZYb2n7NJtyVZ6Hm8yc29qU6NnlQzGZtbdx2yF0ObHi4-iBoo8/exec",
 
   // Frete fixo em centavos (0 = a combinar)
   freteCentavos: 0,
