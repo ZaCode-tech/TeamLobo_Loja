@@ -193,8 +193,46 @@
   });
   function dados() {
     var f = form.elements, v = function (n) { return f[n].value.trim(); };
-    return { itens: carrinho.map(function (i) { return { id: i.id, tam: i.tam, cor: i.cor, qtd: i.qtd }; }), pagamento: $('input[name="pagamento"]:checked').value, consentimento: f.ok.checked, hp: f.hp.value,
-      comprador: { nome: v("nome"), email: v("email"), cpf: v("cpf"), telefone: v("telefone"), telefone2: v("telefone2"), cep: v("cep"), rua: v("rua"), numero: v("numero"), complemento: v("complemento"), bairro: v("bairro"), cidade: v("cidade"), uf: v("uf") } };
+    return {
+      itens: carrinho.map(function (i) {
+        var p = prod(i.id);
+        return {
+          id: i.id,
+          nome: p ? p.nome : i.id,
+          preco: p ? p.preco : 0,
+          tam: i.tam,
+          cor: i.cor,
+          qtd: i.qtd
+        };
+      }),
+      freteCentavos: L.freteCentavos || 0,
+      endpointUrl: L.endpoint || "",
+      loja: {
+        nome: L.nome || "Team Lobo Store",
+        razaoSocial: L.razaoSocial || "",
+        cnpj: L.cnpj || "",
+        telefone: L.telefone || "",
+        cidade: L.cidade || "",
+        email: L.emailLoja || ""
+      },
+      pagamento: $('input[name="pagamento"]:checked').value,
+      consentimento: f.ok.checked,
+      hp: f.hp.value,
+      comprador: {
+        nome: v("nome"),
+        email: v("email"),
+        cpf: v("cpf"),
+        telefone: v("telefone"),
+        telefone2: v("telefone2"),
+        cep: v("cep"),
+        rua: v("rua"),
+        numero: v("numero"),
+        complemento: v("complemento"),
+        bairro: v("bairro"),
+        cidade: v("cidade"),
+        uf: v("uf")
+      }
+    };
   }
   function validar(d) {
     var c = d.comprador, dig = function (s) { return s.replace(/\D/g, ""); };
@@ -225,8 +263,8 @@
 
   function mostrarResultado(d, r, demo) {
     var b = $("#checkBody"), email = esc(d.comprador.email), zap = "https://wa.me/" + (L.whatsapp || "") + "?text=" + encodeURIComponent("Olá! Fiz o pedido " + r.id + " (" + money(r.total) + ") na " + (L.nome || "loja") + ".");
-    var topo = (demo ? '<p class="aviso">MODO DEMONSTRAÇÃO: este pedido não foi enviado para a loja.</p>' : "") + "<h2>Pedido " + esc(r.id) + " registrado</h2><p>Total: <b>" + money(r.total) + "</b></p>";
-    var fim = '<p class="hint">Quando a loja confirmar o pagamento, o comprovante de venda chega em <b>' + email + '</b>. Guarde o código do pedido.</p><a class="btn ghost" href="' + zap + '" target="_blank" rel="noopener">Avisar a loja no WhatsApp</a> <button class="btn" type="button" data-close>Fechar</button>';
+    var topo = (demo ? '<p class="aviso">MODO DEMONSTRAÇÃO: preencha o endpoint no config.js para enviar os e-mails reais.</p>' : "") + "<h2>Pedido " + esc(r.id) + " registrado</h2><p>Total: <b>" + money(r.total) + "</b></p>";
+    var fim = '<p class="hint">Assim que o pagamento for confirmado pela loja, a sua <b>DANFE de venda em PDF</b> será enviada automaticamente para <b>' + email + '</b>.</p><a class="btn ghost" href="' + zap + '" target="_blank" rel="noopener">Avisar a loja no WhatsApp</a> <button class="btn" type="button" data-close>Fechar</button>';
     if (d.pagamento === "pix") {
       if (!L.pix || !L.pix.chave) { b.innerHTML = topo + '<p class="erro">A chave Pix da loja ainda não foi configurada. Fale com a loja pelo WhatsApp.</p>' + fim; limpa(); return; }
       var code = pixPayload(L.pix.chave, L.pix.nomeRecebedor, L.pix.cidade, r.total, r.id.replace(/-/g, "")), qr = qrcode(0, "M"); qr.addData(code); qr.make();
@@ -258,8 +296,8 @@
   }
   window.LojaCore = { prod: prod, adicionar: adicionar, abrirCarrinho: abrirCarrinho, abrirCheckout: abrirCheckout, money: money };
   function aviso(t) { var d = document.createElement("div"); d.className = "demo-bar"; d.textContent = t; document.body.insertBefore(d, document.body.firstChild); }
-  if (!window.LOJA) aviso("Atenção: o arquivo config.js não carregou. Ele precisa começar com window.LOJA = { e não pode conter o código do Code.gs.");
-  else if (!L.endpoint) aviso("Modo demonstração: a loja ainda não está ligada à planilha (endpoint vazio no config.js). Os produtos vêm do produtos.js e os pedidos não são enviados.");
+  if (!window.LOJA) aviso("Atenção: o arquivo config.js não carregou.");
+  else if (!L.endpoint) aviso("Modo demonstração: preencha o endpoint e a chave Pix no config.js.");
 
   initHeroEffects();
   initTiltAndReveal();
