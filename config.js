@@ -8,7 +8,7 @@ window.LOJA = {
   oficialUrl: "https://zacode-tech.github.io/TeamLobo/",
 
   // E-mail que vai receber o alerta de nova compra com o botão de confirmar Pix
-  emailLoja: "seu-email@gmail.com",
+  emailLoja: "Isacgoncalves2022@Gmail.com",
 
   // URL da implantação do Web App do Google Apps Script (termina com /exec)
   endpoint: "",
@@ -17,7 +17,7 @@ window.LOJA = {
   freteCentavos: 0,
 
   pix: {
-    chave: "",
+    chave: "96a7af7f-2a00-4abb-950e-0f891fc9b9bb",
     nomeRecebedor: "TEAM LOBO",
     cidade: "NOVA IGUACU"
   },
